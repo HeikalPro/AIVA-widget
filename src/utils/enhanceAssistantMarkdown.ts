@@ -35,13 +35,26 @@ function wrapQuotedPhrases(prose: string): string {
   return s
 }
 
+const NBSP = ' '
+
+/**
+ * Keeps a currency code and its amount on one line ("AED 1,332", "1,332 AED") by
+ * joining them with a no-break space, so a narrow table cell or bubble never splits
+ * them. Display only: copy actions use the original message text.
+ */
+function keepAmountsTogether(prose: string): string {
+  return prose
+    .replace(/\b([A-Z]{3}) (?=[0-9٠-٩])/g, `$1${NBSP}`)
+    .replace(/([0-9٠-٩]) ([A-Z]{3})\b/g, `$1${NBSP}$2`)
+}
+
 export function enhanceAssistantMarkdown(md: string): string {
   const fences: string[] = []
   const stripped = md.replace(CODE_FENCE, (block) => {
     fences.push(block)
     return `\n\n@@FENCE_${fences.length - 1}@@\n\n`
   })
-  const wrapped = wrapQuotedPhrases(stripped)
+  const wrapped = keepAmountsTogether(wrapQuotedPhrases(stripped))
   return wrapped.replace(/@@FENCE_(\d+)@@/g, (_, i) => fences[Number(i)] ?? '')
 }
 
